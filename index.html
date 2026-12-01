@@ -1638,10 +1638,10 @@ html[data-theme="dark"] .leaflet-container a.leaflet-popup-close-button{backgrou
 </div>
 <div class="ptr" id="ptr" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M21 12a9 9 0 1 1-3-6.7L21 8M21 3v5h-5"/></svg></div>
 <nav class="bnav" id="bnav">
-  <button data-pg="pgGrupeta"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.2"/><circle cx="17" cy="9" r="2.6"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><path d="M15 14.4c.6-.3 1.3-.4 2-.4 2.8 0 4 2 4 5"/></svg><span>Social</span></button>
+  <button data-pg="pgGrupeta" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.2"/><circle cx="17" cy="9" r="2.6"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><path d="M15 14.4c.6-.3 1.3-.4 2-.4 2.8 0 4 2 4 5"/></svg><span>Social</span></button>
   <button data-pg="pgSalidas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg><span>Salidas</span></button>
   <button class="plus" id="navPlus" aria-label="Crear ruta"><i><svg class="pl-a" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg><svg class="pl-b" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></i><span class="pl-t">Terminar</span></button>
-  <button data-pg="pgMapa" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2z"/><path d="M9 4v14M15 6v14"/></svg><span>Mapa</span></button>
+  <button data-pg="pgMapa"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2z"/><path d="M9 4v14M15 6v14"/></svg><span>Mapa</span></button>
   <button data-pg="pgPerfil"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg><span>Perfil</span></button>
 </nav>
 
@@ -1802,7 +1802,7 @@ html[data-theme="dark"] .leaflet-container a.leaflet-popup-close-button{backgrou
 <script>
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const BUILD='1796102114';   // versión de la app (la pone build.py)
+const BUILD='1796102525';   // versión de la app (la pone build.py)
 const store = {
   get(k,def){ try{ const v=localStorage.getItem(k); return v==null?def:JSON.parse(v); }catch(e){ return def; } },
   set(k,v){ try{ localStorage.setItem(k,JSON.stringify(v)); return true; }catch(e){ return false; } },
@@ -6520,8 +6520,8 @@ async function checkUpdate(){ try{ const t=await (await fetch('index.html?nc='+D
 setTimeout(checkUpdate,3000);
 setTimeout(()=>{ let back=null; try{ back=JSON.parse(sessionStorage.getItem('ichnos-backpg')||'null'); sessionStorage.removeItem('ichnos-backpg'); }catch(e){}
   if(!back){ back=LASTPG0&&Date.now()-LASTPG0.t<300000?LASTPG0:null; }   // el móvil o el Mac han cerrado la app por detrás hace poco: vuelves donde estabas
-  if(back&&Date.now()-back.t<300000&&$(back.id)&&back.id!=='pgMapa'&&back.id!=='pgAjustes'){ showPage(back.id); return; }
-  if(!document.querySelector('.page:not(.off)')||!$('pgPerfil').classList.contains('off')){ showPage('pgMapa'); try{ map.invalidateSize(); }catch(e){} } },0);   // la app abre en el Mapa document.addEventListener('visibilitychange',()=>{ if(!document.hidden) checkUpdate(); });
+  if(back&&Date.now()-back.t<300000&&$(back.id)&&back.id!=='pgAjustes'){ showPage(back.id); if(back.id==='pgMapa') try{ map.invalidateSize(); }catch(e){} return; }
+  if(!document.querySelector('.page:not(.off)')||!$('pgPerfil').classList.contains('off')){ showPage('pgGrupeta'); } },0);   // la app abre en Social (David, 1-dic) document.addEventListener('visibilitychange',()=>{ if(!document.hidden) checkUpdate(); });
 setTimeout(devBackfill,8000); setInterval(devBackfill,15*60*1000);
 async function svSweep(){
   if(!svOn()||sxBusy||document.hidden||T.crear) return; sxBusy=true;
