@@ -33,6 +33,8 @@ jobs:
           compatibility_date = "2025-01-01"
           workers_dev = true
           keep_vars = true
+          [vars]
+          ICU_ID = "1823"
           [[kv_namespaces]]
           binding = "KV"
           id = "$KV_ID"
