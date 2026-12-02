@@ -141,8 +141,10 @@ export default {
         if (!(await auth(env, t))) return page('Intervals.icu', 'Primero entra en Ichnos con tu usuario.');
         if (!APP_OK.test(r)) return page('Intervals.icu', 'Abre Ichnos y pulsa "Conectar Intervals.icu" desde allí.');
         if (!env.ICU_ID) return page('Intervals.icu', 'Todavía no está activada la conexión con Intervals.icu.');
+        const icuMe = await auth(env, t), icuAdm = icuMe && (await KV.get('admin')) === icuMe.id;
+        const scope = icuAdm ? 'ACTIVITY:READ,CALENDAR:WRITE' : 'ACTIVITY:READ';   // solo lo que hace falta (el admin manda entrenos a su calendario)
         return Response.redirect('https://intervals.icu/oauth/authorize?client_id=' + encodeURIComponent(env.ICU_ID) + '&redirect_uri=' + encodeURIComponent(url.origin + '/icu/vuelta') +
-          '&scope=ACTIVITY:READ&state=' + encodeURIComponent(b64enc(JSON.stringify({ t, r }))), 302);
+          '&scope=' + encodeURIComponent(scope) + '&state=' + encodeURIComponent(b64enc(JSON.stringify({ t, r }))), 302);
       }
       if (P === '/icu/vuelta') {
         let st = {}; try { st = JSON.parse(b64dec(url.searchParams.get('state') || '')); } catch (e) {}
@@ -210,6 +212,7 @@ export default {
 
       // Intervals.icu con la clave personal de cada uno (mientras no esté la conexión oficial)
       if (P === '/icu/clave' && req.method === 'POST') {
+        if (env.ICU_ID && env.ICU_SECRET) return J({ error: 'Ahora se conecta con el botón «Conectar con Ichnos» (norma de Intervals.icu): ya no hace falta la clave.' }, 400);
         const b = await body(); const k = String(b.key || '').trim();
         if (!/^[\w-]{10,80}$/.test(k)) return J({ error: 'Esa clave no parece buena. Cópiala entera de Intervals.icu.' }, 400);
         const r = await fetch('https://intervals.icu/api/v1/athlete/0', { headers: { Authorization: 'Basic ' + btoa('API_KEY:' + k) } });
