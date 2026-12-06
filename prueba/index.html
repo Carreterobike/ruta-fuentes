@@ -1816,7 +1816,7 @@ html[data-theme="dark"] .leaflet-container a.leaflet-popup-close-button{backgrou
 <script>
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const BUILD='1796569816';   // versión de la app (la pone build.py)
+const BUILD='1796569888';   // versión de la app (la pone build.py)
 const store = {
   get(k,def){ try{ const v=localStorage.getItem(k); return v==null?def:JSON.parse(v); }catch(e){ return def; } },
   set(k,v){ try{ localStorage.setItem(k,JSON.stringify(v)); return true; }catch(e){ return false; } },
@@ -6937,7 +6937,7 @@ function liveDraw(d){ liveData=d; liveLayer.clearLayers(); const pts=(d&&d.pts)|
   const mk=L.marker(ll[ll.length-1],{zIndexOffset:2500,icon:L.divIcon({className:'',html:'<div class="live-me"></div>',iconSize:[20,20],iconAnchor:[10,10]})}).addTo(liveLayer);
   const dur=last[2]&&pts[0][2]?Math.round((last[2]-pts[0][2])/60000):null, durTxt=dur==null?'':dur<60?` · ${dur} min`:` · ${Math.floor(dur/60)} h ${String(dur%60).padStart(2,'0')}`;
   mk.bindTooltip(`COROS · ${fmtKm(lineKm(ll))} km${durTxt}<small>${last[2]?'Última posición '+agoTxt(Date.now()-last[2]):''}</small>`,{permanent:true,direction:'top',offset:[0,-12],className:'live-tip'});
-  if(!liveFit){ liveFit=true; geoFollow=false; geoPaint(); if(ll.length>1) map.fitBounds(L.latLngBounds(ll).pad(.15)); else map.setView(ll[0],15); }
+  if(!liveFit){ liveFit=true; geoFollow=false; geoPaint(); if(ll.length>1) map.fitBounds(L.latLngBounds(ll),{paddingTopLeft:[40,90],paddingBottomRight:[90,120],maxZoom:16}); else map.setView(ll[0],15); }
 }
 async function liveLoad(first){ if(!live) return; try{
     const d=await api('/coros/directo?u='+encodeURIComponent(live.u));

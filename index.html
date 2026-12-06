@@ -856,7 +856,14 @@ details.svsegs{margin-top:12px}details.svsegs>summary{cursor:pointer;font-weight
 .me{position:relative;width:18px;height:18px;margin:3px;box-sizing:border-box;border-radius:50%;background:#1677c9;border:3px solid #fff;box-shadow:0 0 0 6px rgba(22,119,201,.25),0 1px 4px rgba(0,0,0,.35)}
 .me>i{display:none;position:absolute;left:50%;top:50%;width:0;height:0;border-left:7px solid transparent;border-right:7px solid transparent;border-bottom:12px solid #1677c9;transform:translate(-50%,-50%) rotate(var(--hd,0deg)) translateY(-17px);filter:drop-shadow(0 0 1px #fff)}
 .me.dir>i{display:block}
-.fab#locate.on svg{color:#1677c9}.fab#locate.live svg{color:#1677c9;opacity:.55}
+.fab#locate.on svg{color:#1677c9}
+.fab#liveBtn{right:calc(max(12px,env(safe-area-inset-right,0px)) + 58px)}.fab#liveBtn .ldot{display:none;position:absolute;top:7px;right:7px;width:9px;height:9px;border-radius:50%;background:#ff3b30;box-shadow:0 0 0 2px var(--card)}
+.fab#liveBtn.on .ldot{display:block;animation:ldp 1.6s infinite}.fab#liveBtn.on svg{color:#ff3b30}.fab#liveBtn.wait .ldot{display:block;background:#f5a524}
+@keyframes ldp{50%{opacity:.35}}
+.live-tip{background:#1E2328;color:#fff;border:0;border-radius:10px;font-weight:700;padding:4px 8px;box-shadow:0 2px 8px rgba(0,0,0,.35)}.live-tip::before{border-top-color:#1E2328!important}
+.live-tip small{display:block;font-weight:500;opacity:.8}
+.live-me{width:20px;height:20px;box-sizing:border-box;border-radius:50%;background:#ffd43b;border:3px solid #1E2328;box-shadow:0 0 0 6px rgba(255,212,59,.35),0 1px 4px rgba(0,0,0,.4)}
+#liveIn{width:100%;box-sizing:border-box;margin-top:10px;padding:10px 12px;border-radius:12px;border:1px solid rgba(127,127,127,.4);font:inherit;background:var(--card);color:var(--ink)}.fab#locate.live svg{color:#1677c9;opacity:.55}
 .leaflet-popup-content-wrapper{border-radius:14px}
 .leaflet-popup-content img{width:220px;border-radius:8px;display:block;margin-bottom:6px}
 .fpop{width:230px;font-family:var(--body)}
@@ -1625,6 +1632,9 @@ html[data-theme="dark"] .leaflet-container a.leaflet-popup-close-button{backgrou
   </div>
 
   <button class="addf" id="addF" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Añadir fuente</button>
+  <button class="fab" id="liveBtn" aria-label="Directo del COROS" title="Directo del COROS">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="2.2" fill="currentColor"/><path d="M8.2 15.8a5.4 5.4 0 0 1 0-7.6M15.8 8.2a5.4 5.4 0 0 1 0 7.6M5.3 18.7a9.5 9.5 0 0 1 0-13.4M18.7 5.3a9.5 9.5 0 0 1 0 13.4"/></svg><i class="ldot"></i>
+  </button>
   <button class="fab" id="locate" aria-label="Ir a mi ubicación" title="Mi ubicación">
     <svg viewBox="0 0 24 24" fill="currentColor"><path d="M21 3 3 10.5l7.5 2.9L13.4 21z"/></svg>
   </button>
@@ -1806,7 +1816,7 @@ html[data-theme="dark"] .leaflet-container a.leaflet-popup-close-button{backgrou
 <script>
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const BUILD='1796567767';   // versión de la app (la pone build.py)
+const BUILD='1796569888';   // versión de la app (la pone build.py)
 const store = {
   get(k,def){ try{ const v=localStorage.getItem(k); return v==null?def:JSON.parse(v); }catch(e){ return def; } },
   set(k,v){ try{ localStorage.setItem(k,JSON.stringify(v)); return true; }catch(e){ return false; } },
@@ -2135,6 +2145,7 @@ function showPage(id){
   if(id==='pgGrupeta'){ try{ if((typeof dmIx!=='undefined'&&dmIx.some(x=>x.unread)&&gMode!=='a')||(gMode==='g'&&!(groups||[]).length)){ gMode='a'; store.set('ichnos-gmode','a'); renderGroup(); try{ loadFriends(); }catch(e){} } }catch(e){} }
   if(id==='pgGrupeta' && typeof loadGroupData==='function') loadGroupData();
   if(window.geoSync) try{ geoSync(); }catch(e){}
+  if(window.liveSync) try{ liveSync(); if(id==='pgMapa'&&live) liveLoad(false); }catch(e){}
   if(id==='pgMapa' && window.map){
     setTimeout(()=>{ map.invalidateSize(); try{ glMap.resize(); }catch(e){} },30);
     if(!mapCentered && perfil.home && !route){ map.setView([perfil.home.lat,perfil.home.lon],perfil.homeExact?14:13); mapCentered=true; }
@@ -2527,7 +2538,7 @@ function updateSheet(){
 function placeFab(){
   const mob=window.matchMedia('(max-width:760px)').matches, sh=$('sheet');
   const bot=(mob && !sh.hidden) ? (sh.offsetHeight+74)+'px' : '74px';
-  $('locate').style.bottom=bot; $('addF').style.bottom=bot;
+  $('locate').style.bottom=bot; $('addF').style.bottom=bot; if($('liveBtn')) $('liveBtn').style.bottom=bot;
   $('addF').style.left = (!mob && !sh.hidden) ? '404px' : '';
 }
 if(window.ResizeObserver) new ResizeObserver(placeFab).observe($('sheet'));
@@ -6907,6 +6918,55 @@ document.addEventListener('visibilitychange',geoSync);
 map.on('dragstart',()=>{ if(geoFollow){ geoFollow=false; geoPaint(); } });
 $('locate').onclick=()=>{ store.set('ichnos-geo','on'); geoStart(true); };
 setTimeout(geoSync,500);
+
+// ================= DIRECTO DEL COROS (Live Tracking) =================
+// Con el enlace de «Seguimiento en vivo» de la app COROS, Ichnos pinta tu salida en curso: desde la salida hasta donde estás.
+// El puente lee el enlace (COROS no tiene API de directo). Solo se mira mientras estás en el mapa (cada 15 s).
+const liveLayer=L.layerGroup().addTo(map);
+let live=store.get('ichnos-coros-live',null), liveT=null, liveFit=false, liveData=null;
+if(live&&Date.now()-live.t>20*3600000){ live=null; store.del('ichnos-coros-live'); }   // un enlace es para una salida: al día siguiente se olvida
+const liveOk=u=>/^https:\/\/(s\.coros\.com\/[\w-]{4,40}\/?|faq\.coros\.com\/share\/sport-live\?\S+)$/.test(String(u||'').trim());
+const agoTxt=ms=>{ const m=Math.round(ms/60000); return m<1?'ahora':m<60?`hace ${m} min`:`hace ${Math.floor(m/60)} h ${m%60} min`; };
+function livePaint(){ const b=$('liveBtn'); if(!b) return; const pts=liveData&&liveData.pts||[], last=pts[pts.length-1];
+  const fresh=last&&Date.now()-last[2]<5*60000; b.classList.toggle('on',!!live&&!!fresh); b.classList.toggle('wait',!!live&&!fresh); }
+function liveDraw(d){ liveData=d; liveLayer.clearLayers(); const pts=(d&&d.pts)||[]; livePaint(); if(!pts.length) return;
+  const ll=pts.map(p=>[p[0],p[1]]), last=pts[pts.length-1];
+  L.polyline(ll,{color:'#1E2328',weight:8,opacity:.55,interactive:false}).addTo(liveLayer);
+  L.polyline(ll,{color:'#ffd43b',weight:4.5,interactive:false}).addTo(liveLayer);
+  L.circleMarker(ll[0],{radius:6,color:'#fff',weight:2.5,fillColor:'#2e9d3a',fillOpacity:1,interactive:false}).addTo(liveLayer);
+  const mk=L.marker(ll[ll.length-1],{zIndexOffset:2500,icon:L.divIcon({className:'',html:'<div class="live-me"></div>',iconSize:[20,20],iconAnchor:[10,10]})}).addTo(liveLayer);
+  const dur=last[2]&&pts[0][2]?Math.round((last[2]-pts[0][2])/60000):null, durTxt=dur==null?'':dur<60?` · ${dur} min`:` · ${Math.floor(dur/60)} h ${String(dur%60).padStart(2,'0')}`;
+  mk.bindTooltip(`COROS · ${fmtKm(lineKm(ll))} km${durTxt}<small>${last[2]?'Última posición '+agoTxt(Date.now()-last[2]):''}</small>`,{permanent:true,direction:'top',offset:[0,-12],className:'live-tip'});
+  if(!liveFit){ liveFit=true; geoFollow=false; geoPaint(); if(ll.length>1) map.fitBounds(L.latLngBounds(ll),{paddingTopLeft:[40,90],paddingBottomRight:[90,120],maxZoom:16}); else map.setView(ll[0],15); }
+}
+async function liveLoad(first){ if(!live) return; try{
+    const d=await api('/coros/directo?u='+encodeURIComponent(live.u));
+    if(d.error){ if(first) toast(d.error==='enlace'?'Ese enlace no parece de «Seguimiento en vivo» de COROS.':'COROS no responde ahora. Lo vuelvo a mirar en un momento.',5000); livePaint(); return; }
+    liveDraw(d);
+    if(first&&!(d.pts||[]).length) toast(d.start&&Date.now()<d.start?`El directo empieza a las ${new Date(d.start).toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'})}. En cuanto empieces la salida en el COROS sale aquí.`:'Aún no llegan posiciones. Empieza la salida en el COROS (con el móvil cerca y la app COROS abierta por detrás).',7000);
+  }catch(e){ if(first) toast(e.status===401?'Entra con tu cuenta de Ichnos para ver el directo.':'No se ha podido leer el directo ahora.',5000); } }
+function liveSync(){ const onMap=!$('pgMapa').classList.contains('off')&&document.visibilityState==='visible';
+  clearInterval(liveT); liveT=null; if(live&&onMap){ liveT=setInterval(()=>liveLoad(false),15000); } }
+window.liveSync=liveSync;
+function liveSet(u){ live={u:u.trim(),t:Date.now()}; store.set('ichnos-coros-live',live); liveFit=false; liveLoad(true); liveSync(); livePaint(); }
+function liveOff(){ live=null; store.del('ichnos-coros-live'); liveData=null; liveLayer.clearLayers(); liveSync(); livePaint(); }
+$('liveBtn').onclick=async()=>{
+  if(live){ const pts=liveData&&liveData.pts||[], last=pts[pts.length-1];
+    $('mText').textContent=pts.length?`Se ve tu salida desde el inicio (${fmtKm(lineKm(pts.map(p=>[p[0],p[1]])))} km). Última posición ${agoTxt(Date.now()-(last[2]||Date.now()))}. Se actualiza sola cada 15 s mientras miras el mapa.`:'Esperando a que empieces la salida en el COROS. Se actualiza sola cada 15 s mientras miras el mapa.';
+    const r=await ask('Directo del COROS','', 'Ver el recorrido','Quitar el directo',true);
+    if(r){ if(pts.length){ liveFit=false; liveDraw(liveData); } else liveLoad(true); }
+    else if(await ask('¿Quitar el directo?','Se borra el recorrido del mapa y el enlace. Puedes volver a pegarlo cuando quieras.','Sí, quitar','No')) liveOff();
+    return; }
+  $('mText').innerHTML='Para ver en el mapa la salida que llevas en el COROS (desde el inicio hasta donde estás):<br><b>App COROS → Perfil → Seguimiento en vivo → Crear seguimiento</b> (o, ya en marcha, el botón de compartir del directo) → <b>Copiar enlace</b>, y pégalo aquí. Necesita el móvil cerca con la app COROS abierta por detrás.<input id="liveIn" type="url" inputmode="url" autocomplete="off" placeholder="https://s.coros.com/…">';
+  setTimeout(()=>{ try{ $('liveIn').focus(); }catch(e){} },80);
+  const ok=await ask('Directo del COROS','','Ver en el mapa','Cancelar',true);
+  const u=(($('liveIn')||{}).value||'').trim();
+  if(!ok) return;
+  if(!liveOk(u)){ toast('Pega el enlace que da la app COROS (empieza por https://s.coros.com/).',5000); return; }
+  liveSet(u);
+};
+document.addEventListener('visibilitychange',()=>{ liveSync(); if(document.visibilityState==='visible'&&live&&!$('pgMapa').classList.contains('off')) liveLoad(false); });
+setTimeout(()=>{ livePaint(); liveSync(); if(live) liveLoad(false); },900);
 
 // ================= MAPA COMPARTIDO (opiniones, sitios y fuentes de todos) =================
 let gData=store.get('ichnos-g',null)||{l:{},f:{},t:{},c:{}}; gData.t=gData.t||{}; gData.c=gData.c||{};
