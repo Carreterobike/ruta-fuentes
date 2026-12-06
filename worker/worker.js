@@ -180,6 +180,8 @@ export default {
         return J({ error: 'sesion' }, 401);
       }
       const isAdmin = (await KV.get('admin')) === me.id;
+      // directo del COROS (Live Tracking): el recorrido de la salida en curso
+      if (P === '/coros/directo') return J(await corosLive(url.searchParams.get('u') || ''));
       const DS = env.GSTORE ? async (o) => (await env.GSTORE.get(env.GSTORE.idFromName('g')).fetch('https://g/', { method: 'POST', body: JSON.stringify(o) })).json() : null;
       { const bld = +(req.headers.get('X-Ichnos-Build') || 0); if (bld && Math.random() < 0.1) ctx.waitUntil(KV.put('bld:' + me.id, JSON.stringify({ b: bld, t: Date.now() }), { expirationTtl: 90 * 86400 })); }
       const canSee = async (uid) => uid === me.id || (await getFw(KV, uid)).in[me.id] === 'ok' || await mates(KV, me.id, uid);
@@ -1074,4 +1076,48 @@ function page(title, body) {
 <style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#1E2328;color:#fff;font:17px/1.5 -apple-system,system-ui,sans-serif;padding:20px;box-sizing:border-box}
 div{max-width:440px}h1{font-size:30px;margin:0 0 12px}h1 span{color:#B6E22E}</style>
 <div><h1>ICH<span>NOS</span> · ${title}</h1><p>${body}</p></div>`, { headers: { 'Content-Type': 'text/html; charset=utf-8' } });
+}
+
+// ================= COROS Live Tracking =================
+// El enlace de directo que crea la app COROS (s.coros.com/xxxx → faq.coros.com/share/sport-live?id=…&key=…&regionId=…).
+// Leemos lo mismo que su página: /sport/live/query y los archivos de posiciones («lng,lat,hora,…;» con lng/lat ×10^7).
+const CL_FF = { 1: 'https://fastflow.coros.com', 2: 'https://fastflowcn.coros.com', 3: 'https://fastfloweu.coros.com' };
+const CL_FILES = 'https://map-oss-us.coros.com';
+async function corosLive(u) {
+  u = String(u || '').trim();
+  let full = u;
+  if (/^https:\/\/s\.coros\.com\/[\w-]{4,40}\/?$/.test(u)) {
+    const r = await fetch(u, { redirect: 'follow', headers: { 'User-Agent': 'Mozilla/5.0 Ichnos' } });
+    full = r.url;
+    if (!/sport-live/.test(full)) { const t = await r.text(); const m = /https:\/\/faq\.coros\.com\/share\/sport-live\?[^"'<>\s]+/.exec(t); if (m) full = m[0].replace(/&amp;/g, '&'); }
+  }
+  let q; try { q = new URL(full); } catch (e) { return { error: 'enlace' }; }
+  if (!/(^|\.)coros\.com$/.test(q.hostname) || !/sport-live/.test(q.pathname)) return { error: 'enlace' };
+  const id = q.searchParams.get('id'), key = q.searchParams.get('key'), reg = +(q.searchParams.get('regionId') || 0);
+  if (!id || !key) return { error: 'enlace' };
+  const hosts = [...new Set([CL_FF[reg], CL_FF[3], CL_FF[1]].filter(Boolean))];
+  let j = null;
+  for (const h of hosts) {
+    try { const r = await fetch(h + '/sport/live/query?id=' + encodeURIComponent(id) + '&key=' + encodeURIComponent(key) + '&t=' + Date.now(), { headers: { 'User-Agent': 'Mozilla/5.0 Ichnos', Referer: 'https://faq.coros.com/' } });
+      const x = await r.json(); if (x && x.result === '0000' && x.data) { j = x; break; } if (x && x.result) j = j || x; } catch (e) { }
+  }
+  if (!j || !j.data) return { error: 'coros' };
+  if (j.result !== '0000') return { error: 'coros', msg: j.message || '' };
+  const d = j.data, t = { ...d, ...(d.sportLiveTrip || {}) };
+  const append = t.locationReadMode ? t.locationReadMode === 'APPEND_RANGE' : Number(t.uploadAuthType) === 11;
+  const list = (t.locationFileList || []).map(x => x && x.fileUrl).filter(x => x && !/\.gzip(\?|$)/.test(x));
+  const srcs = [list.length ? (t.mergeFileUrl || t.mergePath) : (t.locationFileUrl || (append ? '' : t.livePath))].filter(Boolean).concat(list);
+  const abs = s => /^https?:\/\//.test(s) ? s : CL_FILES + '/' + String(s).replace(/^\//, '');
+  const pts = [];
+  for (const s of srcs) {
+    try { const r = await fetch(abs(s) + (s.includes('?') ? '&' : '?') + 't=' + Date.now()); if (!r.ok) continue;
+      const txt = await r.text();
+      for (const row of txt.split(';')) { const f = row.trim().split(','); if (f.length < 3) continue;
+        const lon = +f[0] / 1e7, lat = +f[1] / 1e7; let tm = +f[2]; if (tm && tm < 1e10) tm *= 1000;
+        if (lat && lon && Math.abs(lat) <= 90 && Math.abs(lon) <= 180) pts.push([Math.round(lat * 1e6) / 1e6, Math.round(lon * 1e6) / 1e6, tm || 0]); } } catch (e) { }
+  }
+  pts.sort((a, b) => a[2] - b[2]);
+  const ts = x => { x = +x || 0; return x && x < 1e10 ? x * 1000 : x; };
+  return { ok: true, name: (d.userInfo && d.userInfo.nickname) || '', start: ts(t.startTimestamp), end: ts(t.endTimestamp), upd: ts(t.updateTimestamp), status: t.status, expired: t.expired, pts,
+    nsrc: srcs.length, keys: Object.keys(t).filter(k => !/Info$/.test(k)).slice(0, 40) };
 }
