@@ -860,7 +860,7 @@ details.svsegs{margin-top:12px}details.svsegs>summary{cursor:pointer;font-weight
 .fab#liveBtn{right:calc(max(12px,env(safe-area-inset-right,0px)) + 58px)}
 .fab#nearBtn{right:calc(max(12px,env(safe-area-inset-right,0px)) + 116px)}.fab#nearBtn.on svg{color:#2e9d3a}
 .nearc{position:absolute;z-index:1600;left:max(10px,env(safe-area-inset-left,0px));right:max(10px,env(safe-area-inset-right,0px));bottom:132px;max-height:min(62vh,520px);overflow:auto;background:var(--card);color:var(--ink);border-radius:18px;box-shadow:var(--shadow);padding:12px 14px 14px}
-@media(min-width:761px){.nearc{left:auto;width:380px}}
+@media(min-width:761px){.nearc{left:auto;right:60px;width:380px}}
 .nearh{display:flex;align-items:center;justify-content:space-between;gap:8px}.nearh b{font-size:17px}.nearh button{border:0;background:var(--soft);color:var(--ink);width:32px;height:32px;border-radius:50%;font-size:15px}
 #nearSub{display:block;color:var(--muted);margin:2px 0 6px}
 #nearList{list-style:none;margin:0;padding:0}
@@ -1842,7 +1842,7 @@ html[data-theme="dark"] .leaflet-container a.leaflet-popup-close-button{backgrou
 <script>
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const BUILD='1796576005';   // versión de la app (la pone build.py)
+const BUILD='1796576113';   // versión de la app (la pone build.py)
 const store = {
   get(k,def){ try{ const v=localStorage.getItem(k); return v==null?def:JSON.parse(v); }catch(e){ return def; } },
   set(k,v){ try{ localStorage.setItem(k,JSON.stringify(v)); return true; }catch(e){ return false; } },
@@ -7048,7 +7048,7 @@ async function openNear(){
   if($('nearCard').hidden) return;
   nearItems=list; nearLayer.clearLayers();
   if(!list.length){ $('nearSub').textContent='No veo trialeras marcadas a menos de 5 km.'; return; }
-  $('nearSub').textContent=`A menos de ${R/1000} km · según tu posición del ${me_.src}. Toca una para verla.`;
+  $('nearSub').textContent=`A menos de ${String(R/1000).replace('.',',')} km · según tu posición del ${me_.src}. Toca una para verla.`;
   list.forEach((o,i)=>{ const col=(LEVELS[o.lv]||LEVELS[2]).color;
     o.lines.forEach(c=>{ L.polyline(c,{color:'#fff',weight:7,opacity:.85,interactive:false}).addTo(nearLayer); L.polyline(c,{color:col,weight:4,interactive:false}).addTo(nearLayer); });
     const li=document.createElement('li');
