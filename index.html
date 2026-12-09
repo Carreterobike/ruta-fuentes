@@ -725,6 +725,17 @@ details.svsegs{margin-top:12px}details.svsegs>summary{cursor:pointer;font-weight
 .gym-bl{display:flex;flex-direction:column;font-size:13.5px}.gym-bh,.gym-br{display:grid;grid-template-columns:30px 48px minmax(0,1.2fr) minmax(0,1.1fr) minmax(0,1fr);gap:6px;align-items:center;padding:7px 0;border-bottom:1px solid #232a30}
 .gym-bh{color:#8b959e;font-size:12px;padding-top:0}.gym-br small{display:block;color:#8b959e;font-size:11.5px}.gym-bn{width:24px;height:24px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:12px;color:#14181c}
 .gym-zt{font-size:11.5px;color:#8b959e;margin:-4px 0 6px 36px}
+.evo .ev-head{background:#1E2328;color:#fff;border-radius:14px;padding:12px 14px;font-size:15px;line-height:1.45}
+.evo .ev-head b{color:#B6E22E}.evo .ev-head small{display:block;color:#b9c2ca;margin-top:4px;font-size:12.5px}
+.evo .ev-m{border-top:1px solid var(--line);padding-top:10px}
+.evo .ev-mh{display:flex;align-items:baseline;justify-content:space-between;gap:8px}.evo .ev-mh b{font-size:15px}
+.evo .ev-v{font-size:20px;font-weight:800;white-space:nowrap}.evo .ev-v small{font-size:12px;font-weight:600;color:var(--muted)}
+.evo .ev-ch{font-size:13px;margin:2px 0 4px}.evo .ev-ch.up{color:#2e9d3a}.evo .ev-ch.dn{color:#d9480f}.evo .ev-ch.eq{color:var(--muted)}
+.evo svg{width:100%;height:auto;display:block}.evo svg text{font-family:var(--body)}
+.evo .ev-why{margin-top:2px}.evo .ev-why summary{cursor:pointer;color:var(--muted);font-size:12.5px;list-style:none}.evo .ev-why summary::before{content:'ⓘ '}.evo .ev-why p{font-size:13px;color:var(--muted);line-height:1.5;margin:6px 0 0}
+.evo .ev-cl{list-style:none;margin:0;padding:0}.evo .ev-cl li{padding:8px 0;border-top:1px solid var(--line);font-size:13.5px;line-height:1.4}.evo .ev-cl li:first-child{border-top:0}.evo .ev-cl li b{font-size:14.5px}
+.evo .ev-alert{background:rgba(46,157,58,.12);border-radius:12px;padding:10px 12px;font-size:13.5px;line-height:1.45}
+.evo .ev-none{color:var(--muted);font-size:14px}
 .co-lock{font-size:12px;background:#232a30;border-radius:999px;padding:5px 10px;color:#b9c2ca;white-space:nowrap}
 .co-v{text-align:center;border-radius:14px;padding:16px 12px;border:2px solid var(--c)}.co-v .ic{font-size:40px;line-height:1}.co-v b{display:block;font-size:22px;color:var(--c);margin-top:6px}.co-v span{display:block;font-size:14.5px;color:#cfd6dc;margin-top:4px;line-height:1.45}
 .co-l{display:flex;gap:12px;align-items:flex-start;font-size:15.5px;line-height:1.5;padding:9px 0}.co-l+.co-l{border-top:1px solid #232a30}.co-l>i{font-style:normal;font-size:20px;flex:none;width:24px;text-align:center}
@@ -1193,6 +1204,11 @@ html[data-theme="dark"] .leaflet-container a.leaflet-popup-close-button{backgrou
     <div class="stgrid" id="stGrid"></div>
     <div class="chart" id="stChart"></div>
     <div id="stRecsBox"><div class="ch-t">Tus récords</div><ul class="routes recs" id="stRecs"></ul></div>
+  </section>
+  <section class="pblock evo" id="pEvo" hidden>
+    <div class="pb-h"><h3>Tu evolución</h3><span class="co-lock">🔒 Solo lo ves tú</span></div>
+    <div class="segc" id="evPer"><button data-p="w">Semanas</button><button data-p="m" class="on">Meses</button><button data-p="y">Años</button></div>
+    <div id="evBody"></div>
   </section>
   <section class="pblock" id="pBikes">
     <div class="pb-h"><h3>Mis bicis</h3><button class="pb-btn" id="bikeAdd">＋ Añadir</button></div>
@@ -1842,7 +1858,7 @@ html[data-theme="dark"] .leaflet-container a.leaflet-popup-close-button{backgrou
 <script>
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const BUILD='1796576113';   // versión de la app (la pone build.py)
+const BUILD='1796853051';   // versión de la app (la pone build.py)
 const store = {
   get(k,def){ try{ const v=localStorage.getItem(k); return v==null?def:JSON.parse(v); }catch(e){ return def; } },
   set(k,v){ try{ localStorage.setItem(k,JSON.stringify(v)); return true; }catch(e){ return false; } },
@@ -2161,7 +2177,7 @@ function showPage(id){
   try{ localStorage.setItem('ichnos-lastpg',JSON.stringify({id,t:Date.now()})); }catch(e){}
   if(id==='pgCarreras') try{ crRender(); }catch(e){ console.warn(e); }
   document.querySelectorAll('.sal-tabs button').forEach(b=>b.classList.toggle('on',b.dataset.st===id));
-  if(id==='pgPerfil') try{ paintYear(); }catch(e){}
+  if(id==='pgPerfil') try{ paintYear(); evoPaint(); }catch(e){}
   if(id==='pgEntreno') try{ enPaint(); }catch(e){ console.warn(e); }
   if(id==='pgGym') try{ gymPaint(); gymBackfill(); }catch(e){ console.warn(e); }
   if(id==='pgAjustes'&&window.paintPush) paintPush();
@@ -3660,6 +3676,96 @@ function hrAtT(R,t){ const T=R.times; let a=0,b=T.length-1; while(b-a>1){ const 
 function climbRecov(R,ib,hm){ if(!R.hr||!R.times) return null; const t=R.times[ib]; let top=0; for(let i=ib;i>=0&&R.times[i]>=t-20;i--) top=Math.max(top,R.hr[i]||0); if(top<hm*0.7) return null; const h=hrAtT(R,t+60); return h&&top-h>=0?top-h:null; }   // si sigue apretando y no baja, no cuenta
 function rideClimbsOf(R){ const n=R.coords.length, cum=R._cum; if(!R.eles||!cum) return []; const step=Math.max(1,Math.floor(n/500)), idx=[]; for(let i=0;i<n;i+=step) idx.push(i); if(idx[idx.length-1]!==n-1) idx.push(n-1);
   const P=profOf(cum,idx,R.eles); if(!P.el) return []; return rideClimbs(cum,P.el,idx,rideLifts(R,idx,cum,P.el)).map(([a,b])=>[idx[a],idx[b]]); }
+// ===== TU EVOLUCIÓN (solo admin): cómo va cambiando tu pulso desde la primera salida con pulsómetro =====
+// Bici (BTT, carretera, gravel). Por salida: pulso en tus subidas repetidas a la misma velocidad, recuperación tras subidas
+// y tiempo por encima de tu límite (o de la zona dura). Luego se agrupa por semana, mes o año.
+const EVO_T=new Set(['mtb','road','gravel']);
+let evoPer=store.get('ichnos-evoper','m'), evoCache=null;
+function evoRides(){ const L=rides.filter(r=>r.hr&&r.times&&r.coords&&r.coords.length>20&&EVO_T.has(rideTipo(r))).sort((a,b)=>a.date-b.date), out=[];
+  L.forEach(r=>{ if(!out.some(x=>Math.abs(x.date-r.date)<180000)) out.push(r); }); return out; }   // la misma salida traída dos veces (Strava e Intervals) cuenta una
+function evoRide(r,hm,th){ const tp=rideTipo(r), n=r.coords.length, o={date:r.date,tp,cl:[],rec:[],over:0,tot:0};
+  const z=coachZones(r); o.tot=z?z.reduce((a,b)=>a+b,0):0; o.over=coachAbove(r,0,n-1,th);
+  let cls=[]; try{ cls=r.eles?rideClimbsOf(r):[]; }catch(e){}
+  cls.forEach(([a,b])=>{ const d=r._cum[b]-r._cum[a], t=movT(r,a,b), hr=coachHr(r,a,b); if(!t||!hr||hr<70||t<90) return;
+    const g=(r.eles[b]||0)-(r.eles[a]||0); if(g<20) return; const w=coachWatts(d,t,g,tp,((r.eles[a]||0)+(r.eles[b]||0))/2);
+    o.cl.push({ia:a,ib:b,d,g,t,hr,v:d/t*3.6,w,wph:w?w/hr:null,s:r.coords[a],e:r.coords[b]});
+    const rc=climbRecov(r,b,hm); if(rc!=null) o.rec.push(rc); });
+  return o; }
+function evoData(){ const hm=hrMax(), lim=coachCfg().lim, th=lim||Math.round(hm*0.8), L=evoRides(), key=L.length+':'+(L.length?L[L.length-1].date:0)+':'+th+':'+hm+':'+!!coachCfg().peso;
+  if(evoCache&&evoCache.key===key) return evoCache;
+  const R=L.map(r=>{ try{ return Object.assign(evoRide(r,hm,th),{r}); }catch(e){ return null; } }).filter(Boolean);
+  // subidas repetidas: misma salida y llegada (±250 m), largo parecido y misma bici
+  const C=[]; R.forEach(o=>o.cl.forEach(x=>{ x.date=o.date; x.tp=o.tp; x.r=o.r; const c=C.find(c=>c.tp===x.tp&&dist(c.s,x.s)<250&&dist(c.e,x.e)<250&&Math.abs(c.d-x.d)<c.d*0.3); if(c) c.L.push(x); else C.push({s:x.s,e:x.e,d:x.d,tp:x.tp,L:[x]}); }));
+  // pulso a la misma velocidad: en una misma subida, cada km/h más cuesta ~B ppm (lo saco de tus propias subidas repetidas)
+  const RC=C.filter(c=>c.L.length>=3); let sxy=0,sxx=0; RC.forEach(c=>{ const vm=c.L.reduce((a,x)=>a+x.v,0)/c.L.length, hmn=c.L.reduce((a,x)=>a+x.hr,0)/c.L.length; c.L.forEach(x=>{ sxy+=(x.v-vm)*(x.hr-hmn); sxx+=(x.v-vm)**2; }); });
+  const B=sxx>0?Math.max(1,Math.min(10,sxy/sxx)):4;
+  RC.forEach(c=>{ c.vm=c.L.reduce((a,x)=>a+x.v,0)/c.L.length; c.L.forEach(x=>x.adj=x.hr-B*Math.max(-4,Math.min(4,x.v-c.vm))); const m=c.L.reduce((a,x)=>a+x.adj,0)/c.L.length; c.L.forEach(x=>x.res=x.adj-m); });
+  C.forEach(c=>{ const x=c.L[0]; let nm=null; try{ nm=climbNameSync(x.r,x.ia,x.ib,x.d); }catch(e){} c.name=nm?nm.n:null; if(!nm) climbNameMap(x.r,x.ia,x.ib).then(v=>{ if(v){ c.name=v; if(!$('pEvo').hidden) evoPaint(true); } }).catch(()=>{}); });
+  return evoCache={key,R,C,B,th,lim,hm,first:R.length?R[0].date:null}; }
+const evoKeyOf=(t,p)=>{ const d=new Date(t); if(p==='y') return String(d.getFullYear()); if(p==='m') return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');
+  const m=new Date(d.getFullYear(),d.getMonth(),d.getDate()-((d.getDay()+6)%7)); return m.getFullYear()+'-'+String(m.getMonth()+1).padStart(2,'0')+'-'+String(m.getDate()).padStart(2,'0'); };
+function evoPeriods(p,first){ const out=[], now=new Date();
+  if(p==='y'){ for(let y=new Date(first).getFullYear();y<=now.getFullYear();y++) out.push({k:String(y),l:String(y),a:new Date(y,0,1).getTime()}); return out; }
+  if(p==='m'){ const d=new Date(first); for(let y=d.getFullYear(),m=d.getMonth();y<now.getFullYear()||(y===now.getFullYear()&&m<=now.getMonth());m++){ if(m>11){ m=0; y++; } const t=new Date(y,m,1); out.push({k:evoKeyOf(t.getTime(),'m'),l:t.toLocaleDateString('es-ES',{month:'short'}).replace('.','')+(m===0||!out.length?' '+String(y).slice(2):''),a:t.getTime()}); } return out; }
+  const st=new Date(Math.max(first,Date.now()-25*7*864e5)); for(let t=new Date(st.getFullYear(),st.getMonth(),st.getDate()-((st.getDay()+6)%7)).getTime();t<=Date.now();t+=7*864e5){ const d=new Date(t); out.push({k:evoKeyOf(t,'w'),l:d.getDate()+'/'+(d.getMonth()+1),a:t}); } return out; }
+// media recortada (quita los extremos si hay muchos) para que una subida rara no mueva el mes
+const evoMean=a=>{ if(!a.length) return null; const s=a.slice().sort((x,y)=>x-y), k=a.length>=10?Math.floor(a.length*0.1):0, t=s.slice(k,s.length-k); return t.reduce((x,y)=>x+y,0)/t.length; };
+function evoSeries(D,p){ const P=evoPeriods(p,D.first), by={}; P.forEach(q=>by[q.k]={res:[],rec:[],over:0,tot:0,n:0});
+  D.R.forEach(o=>{ const b=by[evoKeyOf(o.date,p)]; if(!b) return; b.n++; o.cl.forEach(x=>{ if(x.res!=null) b.res.push(x.res); }); b.rec.push(...o.rec); b.over+=o.over; b.tot+=o.tot; });
+  return P.map(q=>{ const b=by[q.k]; return {...q,n:b.n,res:b.res.length>=2?evoMean(b.res):null,rec:b.rec.length>=2?evoMean(b.rec):null,over:b.tot>=1800?b.over/b.tot*100:null}; }); }
+// comparar lo último (6 semanas) con tu inicio (las primeras 8 semanas con datos)
+function evoAgg(D,t0,t1){ const L=D.R.filter(o=>o.date>=t0&&o.date<t1); if(!L.length) return null;
+  const w=[],rc=[]; let ov=0,tt=0; L.forEach(o=>{ o.cl.forEach(x=>x.res!=null&&w.push(x.res)); rc.push(...o.rec); ov+=o.over; tt+=o.tot; });
+  return {n:L.length,res:w.length>=3?evoMean(w):null,rec:rc.length>=3?evoMean(rc):null,over:tt>=3600?ov/tt*100:null}; }
+// lo último (6 semanas) frente a tu inicio (primeras 8 semanas con pulso) y frente al verano (julio y agosto del año en curso)
+function evoCompare(D){ const f=D.first, b0=Date.now()-42*864e5, y=new Date().getFullYear(), v0=new Date(y,6,1).getTime(), v1=new Date(y,8,1).getTime();
+  return {A:f+56*864e5<b0?evoAgg(D,f,f+56*864e5):null,V:v1<=b0&&v0>f?evoAgg(D,v0,v1):null,B:evoAgg(D,b0,Date.now()+1)}; }
+function evoChart(S,f,fmt,better){ const pts=S.map(q=>q[f]), vals=pts.filter(v=>v!=null); if(vals.length<2) return '<p class="ev-none">Aún faltan salidas para ver la evolución aquí.</p>';
+  const W=340,H=86,n=S.length,bw=Math.max(3,Math.min(26,(W-10)/n-3)),gap=(W-10)/n, lo=Math.min(...vals), hi=Math.max(...vals), base=lo-(hi-lo||Math.abs(hi)*0.1||1)*0.25, top=hi+(hi-lo||1)*0.05;
+  const y=v=>H-6-(v-base)/(top-base)*(H-22), ref=vals[0], lastI=pts.map((v,i)=>v!=null?i:-1).filter(i=>i>=0).pop();
+  let g=`<line x1="4" x2="${W-4}" y1="${y(ref)}" y2="${y(ref)}" stroke="var(--muted)" stroke-dasharray="3 3" stroke-width="1" opacity=".7"/>`;
+  pts.forEach((v,i)=>{ const x=5+i*gap+(gap-bw)/2; if(v==null) return; const good=better(v,ref); g+=`<rect x="${x.toFixed(1)}" y="${y(v).toFixed(1)}" width="${bw.toFixed(1)}" height="${Math.max(2,H-6-y(v)).toFixed(1)}" rx="2" fill="${i===lastI?'#B6E22E':good?'#7cc98a':'#c9ccd1'}"/>`;
+    if(i===lastI||n<=8) g+=`<text x="${(x+bw/2).toFixed(1)}" y="${(y(v)-3).toFixed(1)}" text-anchor="middle" font-size="10.5" font-weight="700" fill="var(--ink)">${fmt(v)}</text>`; });
+  const step=Math.ceil(n/7); S.forEach((q,i)=>{ if(i%step&&i!==n-1) return; g+=`<text x="${(5+i*gap+gap/2).toFixed(1)}" y="${H+11}" text-anchor="middle" font-size="10" fill="var(--muted)">${esc(q.l)}</text>`; });
+  return `<svg viewBox="0 0 ${W} ${H+14}" role="img">${g}</svg>`; }
+function evoPaint(keep){ const box=$('pEvo'); if(!box) return; if(!me||!me.admin){ box.hidden=true; return; }
+  const D=evoData(); box.hidden=false; document.querySelectorAll('#evPer button').forEach(b=>b.classList.toggle('on',b.dataset.p===evoPer));
+  const body=$('evBody'); if(D.R.length<4){ body.innerHTML='<p class="ev-none">Cuando tengas unas cuantas salidas en bici con pulsómetro, aquí verás cómo vas mejorando.</p>'; return; }
+  const fd=t=>new Date(t).toLocaleDateString('es-ES',{day:'numeric',month:'short',year:'numeric'}), fm=t=>new Date(t).toLocaleDateString('es-ES',{month:'long',year:'numeric'});
+  const S=evoSeries(D,evoPer), CMP=evoCompare(D), thTxt=D.lim?`tu límite del médico (${D.lim} ppm)`:`la zona dura (más de ${D.th} ppm, el 80 % de tu pulso máximo)`;
+  const pc=(a,b)=>a&&b?(b-a)/a*100:null, f1=v=>fmtKm(v), sg=v=>(v>0?'+':'')+String(Math.round(v)).replace('-','−');
+  // resumen arriba
+  let head='', good=0, tot=0;
+  const phr=(A,B,cnt)=>{ const ph=[];
+    if(A.res!=null&&B.res!=null){ const c=B.res-A.res; if(cnt){ tot++; if(c<=-2) good++; } ph.push(Math.abs(c)<2?'en tus subidas de siempre llevas <b>el mismo pulso</b> a la misma velocidad':c<0?`en tus subidas de siempre vas <b>${Math.round(-c)} pulsaciones más bajo</b> a la misma velocidad`:`en tus subidas de siempre vas ${Math.round(c)} pulsaciones más alto a la misma velocidad`); }
+    if(A.rec!=null&&B.rec!=null){ const c=B.rec-A.rec; if(cnt){ tot++; if(c>=2) good++; } ph.push(Math.abs(c)<2?'recuperas <b>parecido</b> tras subir':c>0?`al coronar, el pulso te baja <b>${Math.round(c)} ppm más</b> en un minuto`:`al coronar, el pulso te baja ${Math.round(-c)} ppm menos en un minuto`); }
+    if(A.over!=null&&B.over!=null){ const c=B.over-A.over, zt=D.lim?'tu límite':'la zona dura'; if(cnt){ tot++; if(c<=-3) good++; } ph.push(Math.abs(c)<3?`pasas <b>parecido</b> tiempo por encima de ${zt}`:c<0?`pasas <b>menos tiempo</b> por encima de ${zt} (${Math.round(B.over)} % frente a ${Math.round(A.over)} %)`:`pasas más tiempo por encima de ${zt} (${Math.round(B.over)} % frente a ${Math.round(A.over)} %)`); }
+    return ph.join(', '); };
+  if(CMP.B){ const parts=[];
+    if(CMP.V) parts.push(`<b style="color:#fff">Frente al verano</b> (julio y agosto): ${phr(CMP.V,CMP.B,true)}.`);
+    if(CMP.A) parts.push(`<b style="color:#fff">Frente a cuando empezaste</b> (${fm(D.first)}): ${phr(CMP.A,CMP.B,!CMP.V)}.`);
+    if(parts.length) head=`<div class="ev-head">${parts.join('<br><br>')}<small>Lo de ahora son tus últimas 6 semanas (${CMP.B.n} salidas en bici con pulso).</small></div>`; }
+  // la subida que más has repetido: antes y ahora
+  const reps=D.C.filter(c=>c.L.length>=3).map(c=>{ const L=c.L.slice().sort((a,b)=>a.date-b.date); return {c,L,last:L[L.length-1]}; }).sort((a,b)=>b.last.date-a.last.date||b.L.length-a.L.length);
+  const clHtml=reps.slice(0,5).map(({c,L})=>{ const a=L[0], b=L[L.length-1], yy=evoPer==='y';
+      const byY=yy?Object.values(L.reduce((m,x)=>{ const k=new Date(x.date).getFullYear(); (m[k]=m[k]||{y:k,v:[],h:[]}).v.push(x.v); m[k].h.push(x.hr); return m; },{})).map(o=>`${o.y}: ${f1(evoMean(o.v))} km/h a ${Math.round(evoMean(o.h))} ppm`).join(' · '):'';
+      const dh=b.adj!=null&&a.adj!=null?b.adj-a.adj:null;
+      return `<li><b>${esc(c.name||'Subida de '+fmtKm(c.d/1000)+' km')}</b> · ${L.length} veces<br>${yy?byY:`${fd(a.date)}: ${f1(a.v)} km/h a ${Math.round(a.hr)} ppm → ${fd(b.date)}: <b>${f1(b.v)} km/h a ${Math.round(b.hr)} ppm</b>`}${!yy&&dh!=null?`<br><span class="ev-ch ${Math.abs(dh)<2?'eq':dh<0?'up':'dn'}">A ${f1(c.vm)} km/h: ${Math.round(a.adj)} ppm entonces, ${Math.round(b.adj)} ppm ahora${Math.abs(dh)<2?' (igual)':dh<0?` (${Math.round(-dh)} menos)`:` (${Math.round(dh)} más)`}</span>`:''}</li>`; }).join('');
+  // aviso: varias semanas a mejor
+  let alert=''; if(tot>=2&&good>=2) alert=`<div class="ev-alert">💚 <b>Vas a mejor.</b> ${D.lim?'Tu límite de pulso lo sigue marcando el médico: la app no lo cambia. Enséñale esto en tu próxima revisión por si quiere ajustarlo.':'Si tu médico te dio un límite de pulso, enséñale esto en tu próxima revisión: la app no cambia límites por su cuenta.'}</div>`;
+  const last=a=>{ const v=S.map(q=>q[a]).filter(v=>v!=null); return v.length?v[v.length-1]:null; }, firstV=a=>{ const v=S.map(q=>q[a]).filter(v=>v!=null); return v.length?v[0]:null; };
+  const chg=(a,unit,higher,abs)=>{ const x=firstV(a), y=last(a); if(x==null||y==null||S.filter(q=>q[a]!=null).length<2) return ''; const d=abs?y-x:pc(x,y); const g=higher?d>0:d<0; const sm=Math.abs(d)<(abs?1.5:3);
+    return `<div class="ev-ch ${sm?'eq':g?'up':'dn'}">${sm?'Parecido':(g?'Mejor':'Peor')} que al principio de lo que ves (${abs?sg(d)+' '+unit:sg(d)+' %'})</div>`; };
+  const per={w:'semana',m:'mes',y:'año'}[evoPer];
+  const M=(t,a,v,unit,higher,abs,fmt,why)=>`<div class="ev-m"><div class="ev-mh"><b>${t}</b><span class="ev-v">${v==null?'—':fmt(v)} <small>${unit}</small></span></div>${chg(a,unit,higher,abs)}${evoChart(S,a,fmt,(x,r)=>higher?x>=r:x<=r)}<details class="ev-why"><summary>¿Qué es?</summary><p>${why}</p></details></div>`;
+  body.innerHTML=head+alert
+    +M('Pulso en tus subidas de siempre','res',last('res'),'ppm',false,true,v=>sg(v),`Solo las subidas que has hecho 3 veces o más con la misma bici. Para que sea justo, lo pongo todo a la misma velocidad: en tus subidas, cada km/h más te cuesta unas ${Math.round(D.B)} pulsaciones, así que si un día fuiste más lento o más rápido lo corrijo. 0 es tu pulso de siempre en esas subidas; −5 quiere decir 5 pulsaciones menos para ir igual de rápido. Cuanto más bajo, mejor: tu corazón trabaja menos para lo mismo.`)
+    +M('Recuperación tras subir','rec',last('rec'),'ppm',true,true,v=>Math.round(v),`Cuántas pulsaciones te bajan en el primer minuto después de coronar una subida (solo las subidas en las que el pulso pasó del 70 % de tu máximo). Cuanto más baja, mejor recupera tu corazón. Más de 20 es bueno; más de 30, muy bueno.`)
+    +M(D.lim?'Tiempo por encima de tu límite':'Tiempo en zona dura','over',last('over'),'%',false,true,v=>Math.round(v),`Qué parte del tiempo de tus salidas vas por encima de ${thTxt}. Cuanto menos, mejor: significa que vas igual de bien sin forzar tanto el corazón (o que vas más controlado).`)
+    +(clHtml?`<div class="ev-m"><div class="ev-mh"><b>Tus subidas de siempre</b></div><ul class="ev-cl">${clHtml}</ul><details class="ev-why"><summary>¿Qué es?</summary><p>Las subidas que has hecho 3 veces o más, con la misma bici. ${evoPer==='y'?'Por cada año: velocidad media y pulso medio.':'La primera vez y la última, y debajo el pulso de esos dos días puesto a la misma velocidad (tu velocidad media en esa subida), para poder compararlos.'}</p></details></div>`:'')
+    +'<p class="ev-none" style="font-size:12.5px">El pulso en reposo todavía no llega a Ichnos desde el COROS. Ninguna de estas cifras cambia tu límite de pulso: eso lo decide tu médico.</p>';
+}
+document.querySelectorAll('#evPer button').forEach(b=>b.onclick=()=>{ evoPer=b.dataset.p; store.set('ichnos-evoper',evoPer); evoPaint(); });
 function coachCard(r,st,fr){ const box=$('rvCoach');
   if(fr||!me||!me.admin||!r.hr||!r.times||r.coords.length<20){ box.hidden=true; box.innerHTML=''; return; }
   const c=coachCfg(), hm=hrMax(), tp=rideTipo(r), z=coachZones(r), tot=z.reduce((a,b)=>a+b,0)||1, easy=(z[0]+z[1])/tot;
